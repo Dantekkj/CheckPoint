@@ -1,0 +1,28 @@
+services:
+  checkpoint:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:?Configure um segredo aleatorio}
+      APP_ORIGIN: ${APP_ORIGIN:?Configure a URL HTTPS publica}
+      TRUST_PROXY: "1"
+      HOST: 0.0.0.0
+      DB_PATH: /data/chechpoint.db
+      UPLOAD_DIR: /data/uploads
+      BACKUP_DIR: /data/backups
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      TRANSCRIPTION_PROVIDER: ${TRANSCRIPTION_PROVIDER:-none}
+      TRANSCRIPTION_BASE_URL: ${TRANSCRIPTION_BASE_URL:-}
+      TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-}
+      TRANSCRIPTION_API_KEY: ${TRANSCRIPTION_API_KEY:-}
+    volumes:
+      - checkpoint-data:/data
+    restart: unless-stopped
+    init: true
+volumes:
+  checkpoint-data:

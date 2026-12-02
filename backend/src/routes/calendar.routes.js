@@ -1,0 +1,11 @@
+'use strict';
+const router=require('express').Router();
+const {requireAuth}=require('../middlewares/auth.middleware');
+const {asyncRoute}=require('../services/validation');
+const ctrl=require('../controllers/calendar.controller');
+router.use(requireAuth);
+router.get('/events',asyncRoute(ctrl.list));
+router.post('/events',asyncRoute(ctrl.upsert));
+router.patch('/events/:id',asyncRoute(ctrl.upsert));
+router.delete('/events/:id',asyncRoute(ctrl.remove));
+module.exports=router;

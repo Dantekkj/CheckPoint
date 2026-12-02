@@ -1,0 +1,82 @@
+/* CheckPoint COSMOS: tarefa legível em vez de uma planilha escondendo instruções. */
+.cosmos-tasks { --task-line: color-mix(in srgb,var(--border) 85%,transparent); padding-bottom:25px; }
+.cosmos-tasks .page-header { margin-bottom:22px; }
+.cosmos-task-overview { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:11px; margin-bottom:19px; }
+.cosmos-task-stat { min-width:0; display:flex; align-items:center; gap:10px; padding:17px 15px; border:1px solid var(--border); background:var(--surface); border-radius:12px; text-align:left; transition:background .18s,border-color .18s,transform .18s; }
+.cosmos-task-stat:hover { background:var(--surface-2); transform:translateY(-1px); }
+.cosmos-task-stat.is-active { background:color-mix(in srgb,var(--accent) 11%,var(--surface)); border-color:var(--accent); }
+.cosmos-task-stat-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; background:var(--muted); }
+.cosmos-task-stat-dot.is-pending { background:var(--amber); }.cosmos-task-stat-dot.is-executor_done { background:var(--accent); }.cosmos-task-stat-dot.is-final_review { background:var(--cyan); }.cosmos-task-stat-dot.is-returned { background:var(--rose); }.cosmos-task-stat-dot.is-approved { background:var(--green); }
+.cosmos-task-stat-text { color:var(--muted); font-size:11px; font-weight:550; min-width:0; line-height:1.35; }
+.cosmos-task-stat strong { font-size:23px; font-weight:650; margin-left:auto; font-variant-numeric:tabular-nums; }
+.cosmos-task-controls { padding:12px 14px; margin-bottom:17px; }
+.cosmos-task-controls-main { display:flex; align-items:center; gap:12px; }
+.cosmos-task-search { display:flex; align-items:center; flex:1; gap:10px; min-width:120px; border:1px solid var(--border); background:color-mix(in srgb,var(--bg) 68%,var(--surface)); border-radius:10px; padding:0 14px; height:44px; }
+.cosmos-task-search svg { color:var(--muted); }
+.cosmos-task-search .input { width:100%; height:100%; border:0; background:none; box-shadow:none; font-size:12px; padding:0; outline-offset:0; }
+.cosmos-task-filter-toggle { height:44px; display:flex; align-items:center; justify-content:center; gap:9px; background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:0 14px; font-size:11px; white-space:nowrap; }
+.cosmos-task-filter-toggle.is-active { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 65%,var(--border)); }
+.cosmos-task-filter-toggle svg:last-child { opacity:.75; }
+.cosmos-task-view { display:flex; align-items:center; padding:4px; border:1px solid var(--border); border-radius:10px; height:44px; gap:3px; }
+.cosmos-task-view button { width:34px; height:34px; display:grid; place-items:center; border-radius:7px; color:var(--muted); }
+.cosmos-task-view button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); }
+.cosmos-task-extra-filters { border-top:1px solid var(--task-line); margin-top:12px; padding-top:14px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.cosmos-task-extra-filters label { display:flex; flex-direction:column; gap:7px; color:var(--muted); font-size:11px; }
+.cosmos-task-extra-filters .select { width:100%; min-height:42px; }
+.cosmos-task-result-heading { display:flex; justify-content:space-between; gap:10px; align-items:center; margin:3px 0 14px; font-size:12px; }
+.cosmos-task-result-heading strong { font-size:13px; }
+.cosmos-task-result-heading button { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+.cosmos-task-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:stretch; }
+.cosmos-task-card { position:relative; display:flex; flex-direction:column; width:100%; min-width:0; min-height:246px; padding:21px 22px 17px; gap:0; color:var(--text); text-align:left; background:linear-gradient(150deg,var(--surface),color-mix(in srgb,var(--surface-2) 43%,var(--surface))); box-shadow:var(--shadow); border-color:var(--border); transition:transform .2s,border-color .2s,box-shadow .2s; }
+.cosmos-task-card:hover { transform:translateY(-3px); border-color:color-mix(in srgb,var(--accent) 58%,var(--border)); box-shadow:0 14px 36px #00000021; }
+.cosmos-task-card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.cosmos-task-card.is-overdue { border-left:3px solid var(--rose); padding-left:20px; }
+.cosmos-task-card-top { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+.cosmos-task-card h3 { font-size:16px; font-weight:650; line-height:1.4; letter-spacing:-.015em; overflow-wrap:anywhere; margin-bottom:8px; }
+.cosmos-task-excerpt { color:var(--muted); font-size:12px; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere; display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3; overflow:hidden; min-height:38px; }
+.cosmos-task-card-tags { display:flex; flex-wrap:wrap; gap:8px; min-height:16px; margin-top:12px; }
+.cosmos-task-audio-pill,.cosmos-task-personal-pill { display:inline-flex; align-items:center; gap:6px; color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); padding:6px 9px; border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border)); border-radius:7px; font-size:10px; font-weight:600; }
+.cosmos-task-personal-pill { color:var(--muted); border-color:var(--border); background:var(--surface-2); }
+.cosmos-task-progress { margin-top:auto; padding:14px 0; display:flex; gap:9px; justify-content:space-between; align-items:center; border-bottom:1px solid var(--task-line); color:var(--muted); font-size:11px; }
+.cosmos-task-progress .checkins { flex-shrink:0; }
+.cosmos-task-card-bottom { display:flex; gap:13px; align-items:center; padding-top:14px; flex-wrap:wrap; }
+.cosmos-task-assignee { display:inline-flex; gap:9px; align-items:center; flex:1; min-width:110px; }
+.cosmos-task-assignee>span:last-child { min-width:0; }
+.cosmos-task-assignee small { color:var(--muted); font-size:9px; display:block; margin-bottom:2px; }
+.cosmos-task-assignee strong { font-size:11px; font-weight:550; display:block; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cosmos-task-due { display:inline-flex; gap:6px; align-items:center; font-size:10px; color:var(--muted); white-space:nowrap; }
+.cosmos-task-due.overdue { color:var(--rose); }
+.cosmos-task-open-icon { color:var(--accent); margin-left:auto; }
+.cosmos-task-kanban { display:grid; grid-template-columns:repeat(5,minmax(230px,1fr)); overflow-x:auto; gap:12px; padding-bottom:12px; align-items:start; }
+.cosmos-task-column { border-radius:13px; min-width:0; background:color-mix(in srgb,var(--surface-2) 70%,transparent); border:1px solid var(--border); padding:11px; display:flex; gap:11px; flex-direction:column; }
+.cosmos-task-column>header { display:flex; align-items:center; justify-content:space-between; padding:5px 4px; }.cosmos-task-column>header>span:last-child { color:var(--muted); font-size:12px; }
+.cosmos-task-column .cosmos-task-card { padding:16px; min-height:255px; }.cosmos-task-column .cosmos-task-card h3 { font-size:13px; }.cosmos-task-column .cosmos-task-due { font-size:9px; }
+.cosmos-task-column-empty { padding:20px 9px; color:var(--muted); font-size:11px; text-align:center; }
+/* Detalhes: leitura hierárquica, áudio e transcrição antes das ações. */
+.cosmos-task-detail { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.cosmos-task-detail-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+.cosmos-task-detail-section { border-radius:12px; border:1px solid var(--border); background:var(--surface-2); padding:19px 20px; min-width:0; }
+.cosmos-task-detail-section>h3,.cosmos-task-section-heading h3 { display:flex; align-items:center; gap:10px; font-size:14px; line-height:1.5; font-weight:650; }
+.cosmos-task-detail-section>h3 svg,.cosmos-task-section-heading h3 svg { color:var(--accent); }
+.cosmos-task-description { background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--surface-2)); border-color:color-mix(in srgb,var(--accent) 26%,var(--border)); }
+.cosmos-task-description-content { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text); font-size:13px; line-height:1.85; margin-top:12px; }
+.cosmos-task-section-heading { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap; }
+.cosmos-task-section-heading>span { color:var(--muted); font-size:11px; }
+.cosmos-task-voice-section { background:var(--surface); }
+.cosmos-task-voice-entry { border:1px solid var(--border); border-radius:11px; margin-top:14px; padding:15px; background:var(--surface-2); min-width:0; }
+.cosmos-task-voice-info { display:flex; align-items:center; gap:11px; margin-bottom:13px; }.cosmos-task-voice-info>div:last-child { min-width:0; }
+.cosmos-task-voice-info strong { font-size:12px; display:block; }.cosmos-task-voice-info small { font-size:10px; color:var(--muted); display:block; margin-top:4px; overflow-wrap:anywhere; }
+.cosmos-task-voice-icon { width:36px; height:36px; border-radius:10px; background:var(--accent-soft); color:var(--accent); flex-shrink:0; display:grid; place-items:center; }
+.cosmos-task-player { min-width:0; }.cosmos-task-player audio { display:block; width:100%; max-width:100%; min-width:0; height:44px; }
+.cosmos-task-audio-download { display:inline-flex; margin-top:6px; font-size:10px; color:var(--accent); }
+.cosmos-task-transcription { margin-top:13px; padding:14px; border:1px solid var(--border); border-radius:9px; background:var(--surface); }.cosmos-task-transcription strong { font-size:11px; color:var(--muted); }.cosmos-task-transcription p { margin-top:8px; font-size:12px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+.cosmos-task-no-audio { color:var(--muted); font-size:12px; line-height:1.7; margin-top:11px; }
+.cosmos-task-info-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px; }
+.cosmos-task-info-grid>div { min-width:0; }.cosmos-task-info-grid small { font-size:10px; color:var(--muted); display:block; margin-bottom:7px; }.cosmos-task-info-grid span { font-size:12px; display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }.cosmos-task-info-grid .avatar { flex-shrink:0; }
+.cosmos-task-detail .checkin-track { margin-top:15px; }.cosmos-task-detail .callout { margin-top:14px; }
+.cosmos-task-actions { background:var(--surface); }.cosmos-task-actions form { margin-top:14px; gap:13px; }.cosmos-task-actions .row.wrap { gap:8px; }.cosmos-task-actions .btn { min-height:39px; }
+.cosmos-task-history { border:1px solid var(--border); border-radius:12px; overflow:hidden; }.cosmos-task-history>summary { display:flex; gap:10px; align-items:center; padding:15px 18px; list-style:none; cursor:pointer; font-size:12px; font-weight:650; background:var(--surface-2); }.cosmos-task-history>summary::-webkit-details-marker { display:none; }.cosmos-task-history>summary svg:first-child { color:var(--accent); }.cosmos-task-history>summary>span { color:var(--muted); font-weight:450; margin-left:auto; }.cosmos-task-history[open]>summary svg:last-child { transform:rotate(180deg); }.cosmos-task-history .history-list { padding:15px 18px; }
+@media(max-width:1200px){ .cosmos-task-overview { grid-template-columns:repeat(3,minmax(0,1fr)); } .cosmos-task-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .cosmos-task-card-bottom { gap:8px; } }
+@media(max-width:800px){ .cosmos-task-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }.cosmos-task-cards { grid-template-columns:minmax(0,1fr); } .cosmos-task-stat { padding:14px; }.cosmos-task-stat strong { font-size:22px; }.cosmos-task-extra-filters { grid-template-columns:1fr 1fr; } }
+@media(max-width:520px){ .cosmos-task-overview { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.cosmos-task-stat { gap:8px; padding:12px; }.cosmos-task-stat-text { font-size:10px; }.cosmos-task-stat strong { font-size:20px; }.cosmos-task-controls { padding:10px; }.cosmos-task-controls-main { gap:7px; flex-wrap:wrap; }.cosmos-task-search { flex-basis:100%; height:42px; }.cosmos-task-filter-toggle { flex:1; height:40px; }.cosmos-task-view { height:40px; }.cosmos-task-view button { height:30px; }.cosmos-task-extra-filters { grid-template-columns:1fr; }.cosmos-task-card { padding:17px; min-height:240px; }.cosmos-task-card h3 { font-size:15px; }.cosmos-task-detail-section { padding:15px; }.cosmos-task-info-grid { grid-template-columns:1fr; }.cosmos-task-section-heading>span { font-size:10px; }.cosmos-task-card-bottom { justify-content:space-between; }.cosmos-task-assignee { flex:1 1 65%; }.cosmos-task-open-icon { display:none; }.cosmos-task-due { margin-left:39px; }.cosmos-task-voice-entry { padding:12px; }.cosmos-task-actions .btn { width:100%; } }
+@media(prefers-reduced-motion:reduce){ .cosmos-task-card,.cosmos-task-stat { transition:none; } .cosmos-task-card:hover,.cosmos-task-stat:hover { transform:none; } }

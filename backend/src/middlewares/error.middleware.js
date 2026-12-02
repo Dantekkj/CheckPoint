@@ -1,22 +1,8 @@
-// Handler global de erros. 
-// Captura qualquer erro lançado nos controllers e retorna uma resposta JSON padronizada.
-
-function errorHandler(err, req, res, next) {
-  // Erros de validação do express-validator já foram tratados nos controllers,
-  // mas qualquer outro erro cai aqui.
-  console.error(`[ERROR] ${req.method} ${req.path}:`, err.message);
-
-  const status = err.status || err.statusCode || 500;
-  const message = status < 500 ? err.message : 'Erro interno do servidor.';
-
-  res.status(status).json({ error: message });
+﻿function errorHandler(error, req, res, next) {
+  if (res.headersSent) return next(error);
+  const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : error.status || (error.name === 'MulterError' ? 400 : 500);
+  if (status >= 500) console.error('[API] ' + req.method + ' ' + req.path + ': ' + (error.code || error.name || 'Error'));
+  res.status(status).json({ error: status >= 500 ? 'Não foi possível concluir a operação. Tente novamente.' : error.code === 'LIMIT_FILE_SIZE' ? 'O arquivo excede o tamanho permitido.' : error.message || 'Requisição inválida.' });
 }
+module.exports = { errorHandler };
 
-// Helper para criar erros com status HTTP
-function createError(message, status = 400) {
-  const err = new Error(message);
-  err.status = status;
-  return err;
-}
-
-module.exports = { errorHandler, createError };

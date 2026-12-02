@@ -1,0 +1,35 @@
+{
+  "name": "checkpoint-cosmos",
+  "version": "2.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.cjs",
+    "dev": "node scripts/dev-launch.cjs --dev",
+    "start": "node iniciar.js",
+    "build": "npm run build --workspace frontend",
+    "typecheck": "npm run typecheck --workspace frontend",
+    "test": "node --test backend/test/*.test.js",
+    "test:visual": "node scripts/visual-test.cjs",
+    "backup": "node scripts/backup.cjs",
+    "security:provision-key": "node scripts/provision-master-key.cjs",
+    "test:v7": "node --test backend/test/identity-v7.test.js backend/test/identity-v7-scopes.test.js backend/test/regression-v7.test.js",
+    "test:v8": "node --test backend/test/identity-v8.test.js backend/test/regression-v8.test.js",
+    "mobile:https": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-mobile-https.ps1",
+    "test:critical": "node --test backend/test/task-voice-briefing-v11.test.js backend/test/mobile-readiness-v11.test.js backend/test/mobile-api-client-v11.test.js backend/test/mobile-audio-flow-v11.test.js backend/test/team-membership-mobile-v11.test.js backend/test/hotfix-v11-2fa-ti.test.js backend/test/workflow-v11.test.js backend/test/audit-regressions-v11.test.js backend/test/gemini-discovery-v9.test.js backend/test/regression-v8.test.js backend/test/credential-update.test.js backend/test/dev-launch.test.js",
+    "dados:diagnostico": "node scripts/diagnose-data.cjs",
+    "admin:recuperar": "node scripts/recover-admin.cjs",
+    "dados:backup": "node scripts/backup-data.cjs",
+    "test:dados": "node --test backend/test/data-persistence-v13.test.js backend/test/admin-recovery-v14.test.js backend/test/safe-install-v14.test.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.56.1"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+.env
+.env.*
+backups
+uploads
+*.db*
+*.sqlite*
+test-results
+.runtime
+frontend/dist
+.git

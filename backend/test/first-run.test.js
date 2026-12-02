@@ -1,0 +1,80 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { randomBytes } = require('node:crypto');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'checkpoint-browser-setup-'));
+process.env.DB_PATH = path.join(temp, 'test.sqlite');
+process.env.BACKUP_DIR = path.join(temp, 'backups');
+process.env.UPLOAD_DIR = path.join(temp, 'uploads');
+process.env.JWT_SECRET = randomBytes(48).toString('hex');
+process.env.CHECKPOINT_MASTER_KEY = randomBytes(32).toString('base64');
+process.env.NODE_ENV = 'test';
+delete process.env.APP_ORIGIN;
+const db = require('../src/database');
+const { startServer } = require('../src/app');
+const { localSetupRequest } = require('../src/controllers/initial-setup.controller');
+const { generateTotp } = require('../src/services/two-factor');
+
+test('primeiro cadastro via navegador: sem senha padrão, líder único, login e bloqueio externo', async () => {
+  assert.equal(localSetupRequest({socket:{remoteAddress:'127.0.0.1'},headers:{host:'127.0.0.1:5173'}}),true);
+  assert.equal(localSetupRequest({socket:{remoteAddress:'8.8.8.8'},headers:{host:'localhost:5173'}}),false);
+  assert.equal(localSetupRequest({socket:{remoteAddress:'127.0.0.1'},headers:{host:'checkpoint.example'}}),false);
+  const runtime = await startServer({ port:0, host:'127.0.0.1' });
+  const base = `http://127.0.0.1:${runtime.server.address().port}/api/auth`;
+  const call = async (method, route, data, extraHeaders={}) => {
+    const response = await fetch(base + route, { method, headers:{ ...(data ? {'Content-Type':'application/json'}:{}),...extraHeaders }, body:data ? JSON.stringify(data):undefined });
+    return { status:response.status, data:await response.json(), response };
+  };
+  try {
+    let session = '';
+    const authorized = async (method, route, data) => call(method,route,data,session ? {Cookie:session}:{});
+    const initial = await call('GET','/setup/status');
+    assert.deepEqual(initial.data,{needs_setup:true});
+    const input = { name:'Primeiro Líder', email:'primeiro@example.com', position:'Gerente',password:'SenhaFortissima123!'};
+    assert.equal((await call('POST','/setup/first-leader',{...input,password:'fraca'})).status,400);
+    assert.equal((await call('POST','/setup/first-leader',input,{Origin:'https://evil.example'})).status,403);
+    const created = await call('POST','/setup/first-leader',{...input,role:'admin_master'});
+    assert.equal(created.status,201,JSON.stringify(created.data));
+    assert.equal(created.data.email,input.email);
+    assert.equal(created.data.user,undefined);
+    const users = await db.prepare('SELECT id,name,role,password,position FROM users').all();
+    assert.equal(users.length,1);
+    assert.equal(users[0].role,'leader');
+    assert.equal(users[0].position,'Gerente');
+    assert.notEqual(users[0].password,input.password);
+    assert.equal((await call('GET','/setup/status')).data.needs_setup,false);
+    assert.equal((await call('POST','/setup/first-leader',input)).status,409);
+    const login = await call('POST','/login',{email:input.email,password:input.password});
+    assert.equal(login.status,200,JSON.stringify(login.data));
+    assert.equal(login.data.user.role,'leader');
+    assert.match(login.response.headers.get('set-cookie'),/HttpOnly/i);
+    session = login.response.headers.get('set-cookie').split(';')[0];
+    assert.equal((await authorized('GET','/setup/admin-master/status')).data.eligible,true);
+    assert.equal((await authorized('GET','/setup/admin-master/status')).data.two_factor_ready,false);
+    assert.equal((await authorized('POST','/setup/admin-master',{confirmation:`PROMOVER ${input.email}`})).status,403);
+    const stepup = await authorized('POST','/reauthenticate',{password:input.password});
+    assert.equal(stepup.status,200,JSON.stringify(stepup.data));
+    const setup = await authorized('POST','/2fa/setup',{});
+    assert.equal(setup.status,200,JSON.stringify(setup.data));
+    const verified = await authorized('POST','/2fa/verify',{challenge_id:setup.data.challenge_id,code:generateTotp(setup.data.manual_key)});
+    assert.equal(verified.status,200,JSON.stringify(verified.data));
+    assert.equal((await authorized('GET','/setup/admin-master/status')).data.two_factor_ready,true);
+    assert.equal((await authorized('POST','/setup/admin-master',{confirmation:'PROMOVER outro@example.com'})).status,400);
+    // Reautenticação real usando um código de recuperação, que é de uso único.
+    const secondStepup = await authorized('POST','/reauthenticate',{password:input.password,recovery_code:verified.data.recovery_codes[0]});
+    assert.equal(secondStepup.status,200,JSON.stringify(secondStepup.data));
+    assert.equal((await authorized('POST','/setup/admin-master',{confirmation:'PROMOVER outro@example.com'})).status,400);
+    const promoted = await authorized('POST','/setup/admin-master',{confirmation:`PROMOVER ${input.email}`});
+    assert.equal(promoted.status,200,JSON.stringify(promoted.data));
+    assert.equal((await db.prepare('SELECT role FROM users WHERE id=?').get(users[0].id)).role,'admin_master');
+    assert.equal((await authorized('GET','/me')).status,401);
+    assert.equal((await authorized('POST','/setup/admin-master',{confirmation:`PROMOVER ${input.email}`})).status,401);
+    assert.equal((await call('GET','/setup/status')).data.needs_setup,false);
+  } finally {
+    await runtime.close();
+    fs.rmSync(temp,{ recursive:true,force:true,maxRetries:3,retryDelay:100 });
+  }
+});

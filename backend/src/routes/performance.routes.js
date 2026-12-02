@@ -1,13 +1,10 @@
-const express = require('express');
-const router  = express.Router();
-const ctrl    = require('../controllers/performance.controller');
-const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
+// Rotas de performance / ranking
 
-router.use(requireAuth);
+const router = require('express').Router();
+const { requireAuth } = require('../middlewares/auth.middleware');
+const ctrl = require('../controllers/performance.controller');
 
-router.get('/',          ctrl.listPerformance);
-router.get('/ranking',   ctrl.getRanking);
-router.get('/summary',   ctrl.getSummary);
-router.post('/',         requireRole('leader'), ctrl.upsertPerformance);
+router.get('/ranking', requireAuth, ctrl.getRanking);
+router.get('/weekly',  requireAuth, ctrl.getWeeklyStats);
 
 module.exports = router;

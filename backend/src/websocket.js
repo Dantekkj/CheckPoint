@@ -1,166 +1,57 @@
-// Servidor WebSocket para notificações e dados em tempo real.
-// Clientes (navegadores) se conectam em ws://localhost:3000/ws
-// e recebem eventos JSON sempre que algo relevante acontece no sistema.
-// Também simula um "ticker" automático a cada 15s que empurra as
-// estatísticas de tarefas atualizadas — isso mantém os gráficos do
-// dashboard sempre frescos sem precisar de refresh.
-
 const { WebSocketServer } = require('ws');
-const db = require('./database');
-
+const { authenticate } = require('./middlewares/auth.middleware');
+const { allowedOrigin } = require('./middlewares/security.middleware');
 function setupWebSocket(server) {
-  const wss = new WebSocketServer({ server, path: '/ws' });
-
-  // Envia uma mensagem JSON para todos os clientes conectados
-  async function broadcast(payload) {
-    const msg = JSON.stringify(payload);
-    wss.clients.forEach((client) => {
-      // readyState 1 = OPEN
-      if (client.readyState === 1) {
-        client.send(msg);
-      }
-    });
-
-    // Se o evento foi uma alteração de tarefas, envia também o dashboard atualizado imediatamente!
-    if (payload.type === 'task_created' || payload.type === 'task_updated' || payload.type === 'task_deleted') {
-      try {
-        const [stats, summary, activity] = await Promise.all([
-          getTaskStats(),
-          getPerfSummary(),
-          getRecentActivity(),
-        ]);
-        const tickMsg = JSON.stringify({
-          type: 'dashboard_tick',
-          data: { stats, summary, activity }
-        });
-        wss.clients.forEach((client) => {
-          if (client.readyState === 1) {
-            client.send(tickMsg);
-          }
-        });
-      } catch (err) {
-        console.error('[WS] Erro ao enviar tick após alteração:', err);
-      }
-    }
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  async function upgrade(req,socket,head) {
+    if (req.url !== '/ws') return socket.destroy();
+    req.protocol = req.socket.encrypted ? 'https' : 'http';
+    if (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-proto']) req.protocol = req.headers['x-forwarded-proto'].split(',')[0].trim();
+    if (!allowedOrigin(req)) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy(); }
+    try {
+      const session = await authenticate(req);
+      if (!session) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
+      if (!session.authComplete || session.user.role === 'guest') { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy(); }
+      wss.handleUpgrade(req,socket,head,ws=> { ws.session = session; ws.request = req; ws.alive = true; wss.emit('connection',ws); });
+    } catch { socket.destroy(); }
   }
-
-  wss.on('connection', (ws, req) => {
-    console.log(`[WS] Cliente conectado. Total: ${wss.clients.size}`);
-
-    // Assim que o cliente conecta, manda o snapshot atual das stats
-    sendDashboardSnapshot(ws);
-
-    ws.on('message', (raw) => {
-      try {
-        const msg = JSON.parse(raw.toString());
-        handleClientMessage(ws, msg);
-      } catch {
-        // ignora mensagens malformadas
-      }
-    });
-
-    ws.on('close', () => {
-      console.log(`[WS] Cliente desconectado. Total: ${wss.clients.size}`);
+  server.on('upgrade',upgrade);
+  wss.on('connection',ws=> {
+    ws.send(JSON.stringify({type:'connected'}));
+    ws.on('pong',()=>{ ws.alive=true; });
+    ws.on('error',()=>{});
+    ws.on('message',raw=> {
+      try { if (JSON.parse(raw.toString()).type === 'ping') ws.send(JSON.stringify({type:'pong'})); } catch {}
     });
   });
-
-  // Ticker automático
-  // A cada 15 segundos faz broadcast das stats do dashboard.
-  // Em produção isso seria substituído por eventos reais (ex: após salvar no DB).
-  const TICK_INTERVAL = 15_000;
-
-  const ticker = setInterval(async () => {
-    if (wss.clients.size === 0) return; // não gasta CPU se não há ninguém
-
-    try {
-      const [stats, summary, activity] = await Promise.all([
-        getTaskStats(),
-        getPerfSummary(),
-        getRecentActivity(),
-      ]);
-
-      broadcast({ type: 'dashboard_tick', data: { stats, summary, activity } });
-    } catch (err) {
-      console.error('[WS] Erro no ticker:', err);
-    }
-  }, TICK_INTERVAL);
-
-  // Limpa o timer quando o servidor encerra
-  wss.on('close', () => clearInterval(ticker));
-
-  return broadcast; // retornado para ser usado nos controllers
-}
-
-// Helpers de dado
-
-function getTaskStats() {
-  return db
-    .prepare(
-      `SELECT
-         COUNT(*) AS total,
-         SUM(CASE WHEN status = 'todo'        THEN 1 ELSE 0 END) AS todo,
-         SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress,
-         SUM(CASE WHEN status = 'review'      THEN 1 ELSE 0 END) AS review,
-         SUM(CASE WHEN status = 'done'        THEN 1 ELSE 0 END) AS done,
-         SUM(CASE WHEN due_date < date('now') AND status != 'done' THEN 1 ELSE 0 END) AS overdue
-       FROM tasks`
-    )
-    .get();
-}
-
-function getPerfSummary() {
-  return db
-    .prepare(
-      `SELECT
-         ROUND(AVG(score), 1)        AS team_avg_score,
-         SUM(tasks_done)             AS team_tasks_done,
-         ROUND(SUM(hours_logged), 1) AS team_hours
-       FROM performance_logs
-       WHERE week_start >= date('now', '-28 days')`
-    )
-    .get();
-}
-
-function getRecentActivity() {
-  return db
-    .prepare(
-      `SELECT t.title, t.status, t.created_at, u.name AS assignee_name, creator.name AS creator_name
-       FROM tasks t
-       LEFT JOIN users u ON t.assignee_id = u.id
-       LEFT JOIN users creator ON t.created_by = creator.id
-       ORDER BY t.created_at DESC
-       LIMIT 5`
-    )
-    .all();
-}
-
-// Envia o snapshot completo do dashboard para um cliente recém-conectado
-async function sendDashboardSnapshot(ws) {
-  try {
-    const [stats, summary, activity] = await Promise.all([
-      getTaskStats(),
-      getPerfSummary(),
-      getRecentActivity(),
-    ]);
-
-    const payload = JSON.stringify({
-      type: 'dashboard_snapshot',
-      data: { stats, summary, activity },
-    });
-
-    if (ws.readyState === 1) {
-      ws.send(payload);
-    }
-  } catch (err) {
-    console.error('[WS] Erro ao enviar snapshot:', err);
+  async function deliver(client,payload) {
+    const session = await authenticate(client.request);
+    if (!session || (!session.authComplete || session.user.role === 'guest') || session.expiresAt <= Date.now()) { client.close(4401,'Sessão encerrada'); return; }
+    if (client.readyState === 1) client.send(JSON.stringify(payload));
   }
-}
-
-// Processa mensagens enviadas pelo cliente (ex: ping de keep-alive)
-function handleClientMessage(ws, msg) {
-  if (msg.type === 'ping') {
-    ws.send(JSON.stringify({ type: 'pong' }));
+  function broadcast(payload,recipientIds) {
+    if (!Array.isArray(recipientIds) || !recipientIds.length) return;
+    const recipients = new Set(recipientIds);
+    for (const client of wss.clients) {
+      if (client.readyState === 1 && recipients.has(client.session.user.id)) deliver(client,payload).catch(()=>client.close(1011,'Falha de conexão'));
+    }
   }
+  const heartbeat = setInterval(()=> {
+    for (const ws of wss.clients) {
+      if (!ws.alive) { ws.terminate(); continue; }
+      ws.alive=false;
+      ws.ping();
+      authenticate(ws.request).then(session=> { if (!session || (!session.authComplete || session.user.role === 'guest')) ws.close(4401,'Sessão encerrada'); }).catch(()=>ws.close());
+    }
+  },30000);
+  heartbeat.unref?.();
+  broadcast.close = async () => {
+    clearInterval(heartbeat);
+    server.off('upgrade',upgrade);
+    for (const client of wss.clients) client.terminate();
+    await new Promise(resolve=>wss.close(resolve));
+  };
+  return broadcast;
 }
-
 module.exports = { setupWebSocket };
+

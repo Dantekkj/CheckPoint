@@ -1,17 +1,20 @@
-const express = require('express');
-const router  = express.Router();
-const ctrl    = require('../controllers/users.controller');
-const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
+// Rotas de usuários
 
-// Todas as rotas precisam de autenticação
-router.use(requireAuth);
+const router = require('express').Router();
+const { requireAuth, requirePermission } = require('../middlewares/auth.middleware');
+const { PERMISSIONS } = require('../services/authorization');
+const ctrl = require('../controllers/users.controller');
+const approvals = require('../controllers/access-requests.controller');
+const { requireRecentStepUp } = require('../middlewares/auth.middleware');
+const { rateLimit }=require('../middlewares/security.middleware');
 
-router.get('/',     ctrl.listUsers);
-router.get('/:id',  ctrl.getUser);
-
-// Apenas o líder pode criar, editar e desativar membros
-router.post('/',    requireRole('leader'), ctrl.createUser);
-router.patch('/:id',requireRole('leader'), ctrl.updateUser);
-router.delete('/:id',requireRole('leader'),ctrl.deactivateUser);
+router.get('/access-requests', requireAuth, approvals.list);
+router.get('/available-teams',requireAuth,ctrl.availableTeams);
+router.post('/access-requests/:id/decision',requireAuth,rateLimit({max:30,windowMs:15*60000,key:req=>req.user.id}),requireRecentStepUp({secondFactor:true}),approvals.decide);
+router.get('/',           requireAuth, ctrl.listUsers);
+router.get('/:id',        requireAuth, ctrl.getUser);
+router.post('/',          requireAuth, requirePermission(PERMISSIONS.MANAGE_USERS), ctrl.createUser);
+router.patch('/:id/toggle', requireAuth, requirePermission(PERMISSIONS.MANAGE_USERS), requireRecentStepUp({secondFactor:true}), ctrl.toggleUser);
+router.patch('/:id/work-profile', requireAuth, requirePermission(PERMISSIONS.MANAGE_USERS),ctrl.updateWorkProfile);
 
 module.exports = router;

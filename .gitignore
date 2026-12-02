@@ -1,0 +1,13 @@
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+backups/
+*.db
+*.db-*
+*.sqlite
+uploads/
+test-results/
+.runtime/

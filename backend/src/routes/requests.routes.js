@@ -1,0 +1,17 @@
+'use strict';
+const router = require('express').Router();
+const { requireAuth } = require('../middlewares/auth.middleware');
+const { asyncRoute } = require('../services/validation');
+const { upload } = require('../services/files');
+const ctrl = require('../controllers/requests.controller');
+const { rateLimit } = require('../middlewares/security.middleware');
+router.use(requireAuth);
+router.get('/', asyncRoute(ctrl.list));
+router.post('/', rateLimit({max:30,key:req=>req.user.id}), upload.array('attachments', 5), asyncRoute(ctrl.create));
+router.get('/:id', asyncRoute(ctrl.get));
+router.post('/:id/respond', asyncRoute(ctrl.respond));
+router.post('/:id/route', asyncRoute(ctrl.routeRequest));
+router.post('/:id/convert', asyncRoute(ctrl.convert));
+router.get('/:id/attachments/:attachmentId/download', asyncRoute(ctrl.attachment));
+router.get('/:id/attachments/:attachmentId/preview', asyncRoute(ctrl.attachment));
+module.exports = router;
